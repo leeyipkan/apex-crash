@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0b">
+  <meta name="description" content="APEX CRASH — a cinematic Three.js driving game. 186 cars, a full dealership and tuning lab, Alpine Loop races, the 2.2 km speedway and the 300 mph crash.">
+  <title>APEX CRASH — Start Park</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0c0d'/%3E%3Cpath d='M12 48 29 14h7l17 34h-9l-4-9H25l-4 9Zm16-17h9l-4.5-10Z' fill='%23ffb257'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" data-state="loading">
+    <canvas id="game-canvas" aria-label="APEX CRASH 3D world" tabindex="-1"></canvas>
+
+    <div class="scene-overlay scene-overlay--vignette" aria-hidden="true"></div>
+    <div class="scene-overlay scene-overlay--grain" aria-hidden="true"></div>
+    <div class="cinema-bars" aria-hidden="true"><i></i><i></i></div>
+
+    <!-- ───────────────────────── Loading ───────────────────────── -->
+    <section id="loading-screen" class="screen loading-screen" aria-label="Loading APEX CRASH">
+      <div class="loading-center">
+        <div class="loading-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><path d="M9 52 28 10h8l19 42H43.5l-4-9.5H25L21 52Zm16.5-18h12L31.3 19Z"/></svg>
+        </div>
+        <p class="loading-kicker">ALPINE MOTORSPORT HUB</p>
+        <h1 class="loading-logo">APEX <em>CRASH</em></h1>
+        <div class="loading-progress">
+          <div class="loading-meta"><span id="loading-status">Warming the tarmac</span><span id="loading-percent">00</span></div>
+          <div class="loading-track"><i id="loading-bar"></i></div>
+        </div>
+        <p class="loading-foot">BMW M4 COMPETITION <span>·</span> START PARK <span>·</span> 2,140 M</p>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Title ───────────────────────── -->
+    <section id="title-screen" class="screen title-screen is-hidden" aria-label="Main menu" aria-hidden="true">
+      <header class="title-top">
+        <div class="brand-lockup" aria-label="Apex Crash">
+          <span class="brand-mark">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 52 28 10h8l19 42H43.5l-4-9.5H25L21 52Zm16.5-18h12L31.3 19Z"/></svg>
+          </span>
+          <span class="brand-word">APEX <b>CRASH</b></span>
+        </div>
+        <div class="build-tag"><i></i> PHASE 0–6 <span>/</span> ALPINE BUILD</div>
+      </header>
+
+      <div class="title-copy">
+        <p class="eyebrow"><span></span> ALPINE MOTORSPORT HUB <b>/</b> 2,140 M</p>
+        <h1 class="title-headline" aria-label="Apex Crash">
+          <span class="title-line">APEX</span>
+          <span class="title-line title-line--accent">CRASH</span>
+        </h1>
+        <p class="title-tagline">Own the launch. <strong>Survive the speed.</strong></p>
+        <p class="title-desc" id="title-desc">Your M4 is waiting in Start Park. Stretch its legs, explore the hub and open the garage before the circuit lights up.</p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn--primary" type="button">
+            <span class="btn-fill"></span>
+            <span class="btn-label">Enter Start Park</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+          <button id="btn-title-garage" class="btn btn--ghost" type="button">M4 Garage</button>
+        </div>
+        <p class="save-line" id="title-save-line"><span class="save-dot"></span><span id="title-save-text">New save · Starting fresh</span></p>
+      </div>
+
+      <footer class="title-footer">
+        <div class="hero-specs" id="hero-specs" aria-label="Current car specifications">
+          <div class="hero-spec"><span>ENGINE</span><strong>3.0L <i>TWIN-TURBO I6</i></strong></div>
+          <div class="hero-spec"><span>OUTPUT</span><strong>503 <i>HP</i></strong></div>
+          <div class="hero-spec"><span>0–60</span><strong>3.9 <i>SEC</i></strong></div>
+          <div class="hero-spec"><span>TOP SPEED</span><strong>180 <i>MPH</i></strong></div>
+          <div class="hero-tag"><span class="m-stripe"><i></i><i></i><i></i></span><div><span>YOUR STARTING CAR</span><strong>BMW M4 COMPETITION</strong></div></div>
+        </div>
+        <div class="title-hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>
+          <span>Drag to orbit the car</span><span class="dot">·</span><span>Enter to start</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ───────────────────────── HUD ───────────────────────── -->
+    <section id="hud" class="screen hud is-hidden" aria-label="Driving HUD" aria-hidden="true">
+      <div class="hud-corner hud-corner--tl">
+        <div class="hud-tag glass">
+          <span class="brand-mark brand-mark--small">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 52 28 10h8l19 42H43.5l-4-9.5H25L21 52Zm16.5-18h12L31.3 19Z"/></svg>
+          </span>
+          <div class="hud-tag-item">
+            <span class="hud-kicker">NOW IN</span>
+            <strong class="hud-location" id="hud-location">Start Park <i>· 2,140 m</i></strong>
+          </div>
+          <span class="hud-tag-rule"></span>
+          <div class="hud-tag-item hud-tag-item--car">
+            <span class="hud-kicker">YOUR RIDE</span>
+            <strong><span class="m-stripe m-stripe--mini"><i></i><i></i><i></i></span> <span id="hud-car-name">BMW M4 Competition</span></strong>
+          </div>
+        </div>
+
+        <div class="objective glass">
+          <div class="objective-head"><span>HUB OBJECTIVES</span><strong id="objective-count">0 / 4</strong></div>
+          <ul id="objective-list" class="objective-list">
+            <li data-zone="garage"><i></i><span>Open the M4 Garage</span><b>Garage</b></li>
+            <li data-zone="dealership"><i></i><span>Visit the Dealership</span><b>100+ cars</b></li>
+            <li data-zone="lab"><i></i><span>Scope the Performance Lab</span><b>Upgrades</b></li>
+            <li data-zone="race"><i></i><span>Check the Circuit gate</span><b>Race</b></li>
+          </ul>
+        </div>
+
+        <div class="race-panel glass is-hidden" id="race-hud" aria-live="off">
+          <div class="race-panel-head">
+            <span id="race-hud-title">ALPINE LOOP</span>
+            <span class="race-panel-mode" id="race-hud-status">RACE · 3 LAPS</span>
+          </div>
+          <div class="race-panel-grid">
+            <div><span id="race-a-label">POSITION</span><strong id="race-a-value">2 / 8</strong></div>
+            <div><span id="race-b-label">LAP</span><strong id="race-b-value">1 / 3</strong></div>
+            <div><span id="race-c-label">RACE TIME</span><strong id="race-c-value">0:00.00</strong></div>
+            <div><span id="race-d-label">BEST LAP</span><strong id="race-d-value">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-corner hud-corner--tr">
+        <div class="wallet glass">
+          <div class="wallet-copy"><span class="hud-kicker">BANK BALANCE</span><strong id="hud-money">$2,000,000</strong></div>
+          <div class="wallet-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M5 10.5A3.5 3.5 0 0 1 8.5 7h15A3.5 3.5 0 0 1 27 10.5V13h-4.5a3 3 0 0 0 0 6H27v2.5a3.5 3.5 0 0 1-3.5 3.5h-15A3.5 3.5 0 0 1 5 21.5Z"/><path d="M22.5 13H29v6h-6.5a3 3 0 0 1 0-6Z"/></svg>
+          </div>
+        </div>
+        <div class="minimap-panel glass">
+          <div class="minimap-head"><span id="minimap-title">START PARK</span><span class="minimap-head-dot"></span><span id="minimap-mode">LIVE MAP</span></div>
+          <div class="minimap-wrap">
+            <canvas id="minimap" width="352" height="352" aria-label="Start Park minimap"></canvas>
+            <span class="minimap-n">N</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-corner hud-corner--bl">
+        <aside class="controls glass" id="hud-controls" aria-label="Controls">
+          <div class="controls-head"><span>DRIVE</span><span class="controls-head-right">KEYBOARD <i>/</i> GAMEPAD</span></div>
+          <div class="control-row"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>Throttle · Steer · Brake</span></div>
+          <div class="control-row"><div class="keys"><kbd class="wide">SHIFT</kbd></div><span>Nitrous boost</span></div>
+          <div class="control-row"><div class="keys"><kbd class="wide">SPACE</kbd></div><span>Handbrake</span></div>
+          <div class="control-row"><div class="keys"><kbd>C</kbd><kbd>R</kbd><kbd>ESC</kbd></div><span>Camera · Reset · Pause</span></div>
+          <div class="controls-foot"><span><kbd>E</kbd> Interact</span><span><kbd>H</kbd> Hide HUD</span></div>
+        </aside>
+      </div>
+
+      <div class="hud-corner hud-corner--br">
+        <div class="speedo" aria-label="Speedometer">
+          <svg class="speedo-svg" viewBox="0 0 340 300" aria-hidden="true">
+            <defs>
+              <linearGradient id="speed-grad" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#ffd9a2"/>
+                <stop offset="0.55" stop-color="#ffb257"/>
+                <stop offset="1" stop-color="#ff5b37"/>
+              </linearGradient>
+              <filter id="needle-glow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <arc id="speedo-track" class="speedo-track" pathLength="100"/>
+            <path id="speedo-progress" class="speedo-progress" pathLength="100"/>
+            <g id="speedo-ticks"></g>
+            <g id="speedo-needle" class="speedo-needle">
+              <path d="M170 154 L170 40" />
+              <circle cx="170" cy="148" r="10" class="speedo-hub"/>
+              <circle cx="170" cy="148" r="4" class="speedo-hub-dot"/>
+            </g>
+          </svg>
+          <div class="speedo-readout">
+            <div class="speedo-gear"><span class="hud-kicker">GEAR</span><strong id="gear-value">N</strong></div>
+            <div class="speedo-speed"><strong id="speed-value">0</strong><span>MPH</span></div>
+          </div>
+          <div class="speedo-nitro" id="speedo-nitro">
+            <div class="nitro-label"><span>NITRO</span><span id="nitro-key">SHIFT</span></div>
+            <div class="nitro-track"><i id="nitro-fill"></i></div>
+          </div>
+          <div class="speedo-rpm">
+            <div class="rpm-label"><span>RPM</span><span id="rpm-value">800</span></div>
+            <div class="rpm-track"><i id="rpm-fill"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-prompt" id="hud-prompt" hidden>
+        <kbd>E</kbd>
+        <div><span id="hud-prompt-kicker">INTERACT</span><strong id="hud-prompt-label">M4 Garage</strong></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </div>
+
+      <div class="hud-toast" id="hud-toast" role="status" aria-live="polite"></div>
+      <div class="hud-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- ───────────────────────── Race countdown / crash cinematic ───────────────────────── -->
+    <div id="race-countdown" class="race-countdown is-hidden" aria-live="assertive"></div>
+    <div id="crash-overlay" class="crash-overlay is-hidden" aria-hidden="true">
+      <div class="crash-bar crash-bar--top"></div>
+      <div class="crash-bar crash-bar--bottom"></div>
+      <div class="crash-flash" id="crash-flash"></div>
+      <div class="crash-caption">
+        <p>FRONT END LOST <span>·</span> ENGINE DESTROYED</p>
+        <h2>300<span>MPH</span> <em>CRASH</em></h2>
+        <p class="crash-caption-sub">IMPACT SPEED <strong id="crash-overlay-speed">0 MPH</strong></p>
+      </div>
+    </div>
+
+    <!-- ───────────────────────── Modal layer ───────────────────────── -->
+    <div id="modal-layer" class="modal-layer is-hidden" aria-hidden="true">
+      <div class="modal-backdrop" data-modal-close></div>
+      <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+        <button class="modal-close" id="modal-close" type="button" aria-label="Close dialog" data-modal-close>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <div class="modal-scroll">
+          <header class="modal-head">
+            <p class="modal-kicker" id="modal-kicker"></p>
+            <h2 id="modal-title"></h2>
+            <p class="modal-lede" id="modal-lede"></p>
+          </header>
+          <div class="modal-content" id="modal-content"></div>
+        </div>
+        <footer class="modal-foot" id="modal-foot"></footer>
+      </section>
+    </div>
+
+    <!-- ───────────────────────── Fatal error ───────────────────────── -->
+    <section id="fatal-screen" class="screen fatal-screen is-hidden" role="alert">
+      <div class="fatal-card">
+        <p class="loading-kicker">ENGINE STALLED</p>
+        <h2>This browser could not start the 3D scene.</h2>
+        <p id="fatal-message">APEX CRASH needs WebGL 2. Try the latest Chrome, Edge or Firefox with hardware acceleration enabled.</p>
+        <button class="btn btn--primary" type="button" onclick="window.location.reload()">Reload</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+﻿# BMW M2 Racing (G87, 2026) - Sculta-Pipe model
+# Very detailed customer race car: B48 4-cylinder turbo, 7-speed ZF 8HP,
+# FIA roll cage, CFRP roof, 10x18 forged wheels, 265/660 R18 slicks.
+# Units mm, Z-up, X forward (+X = nose), Y left (+Y = driver side), ground z = 0.
+units("mm")
+
+# ---------------------------------------------------------------- helpers
+def sgnpow(t, e) = (1 if t >= 0 else -1) * pow(abs(t), e)
+
+def paint_white(x) = x | mat("alpine_white", color=(0.93, 0.94, 0.93), metallic=0.10, roughness=0.30)
+def paint_lb(x) = x | mat("m_light_blue", color=(0.14, 0.46, 0.92), metallic=0.25, roughness=0.30)
+def paint_db(x) = x | mat("m_dark_blue", color=(0.035, 0.11, 0.38), metallic=0.30, roughness=0.30)
+def paint_red(x) = x | mat("m_red", color=(0.82, 0.06, 0.10), metallic=0.20, roughness=0.32)
+def paint_black(x) = x | mat("livery_black", color=(0.03, 0.032, 0.038), metallic=0.35, roughness=0.24)
+def paint_carbon(x) = x | mat("carbon", color=(0.035, 0.04, 0.045), metallic=0.25, roughness=0.38)
+def paint_glass(x) = x | mat("race_glass", color=(0.09, 0.13, 0.16), metallic=0.10, roughness=0.06, alpha=0.42, double_sided=true)
+def paint_makrolon(x) = x | mat("makrolon", color=(0.10, 0.14, 0.17), metallic=0.05, roughness=0.10, alpha=0.50, double_sided=true)
+def paint_rubber(x) = x | mat("tyre_rubber", color=(0.035, 0.035, 0.038), metallic=0.0, roughness=0.88)
+def paint_forged(x) = x | mat("forged_black", color=(0.055, 0.06, 0.07), metallic=0.75, roughness=0.32)
+def paint_steel(x) = x | mat("brake_steel", color=(0.42, 0.44, 0.46), metallic=0.88, roughness=0.42)
+def paint_chrome(x) = x | mat("satin_chrome", color=(0.74, 0.76, 0.79), metallic=0.92, roughness=0.22)
+def paint_dark(x) = x | mat("black_anodized", color=(0.035, 0.038, 0.045), metallic=0.65, roughness=0.36)
+def paint_slat(x) = x | mat("grille_slat", color=(0.10, 0.11, 0.13), metallic=0.70, roughness=0.30)
+def paint_yellow(x) = x | mat("tyre_yellow", color=(0.95, 0.78, 0.08), metallic=0.0, roughness=0.55)
+def paint_interior(x) = x | mat("interior_dark", color=(0.045, 0.047, 0.055), metallic=0.05, roughness=0.86)
+def paint_cage(x) = x | mat("cage_white", color=(0.86, 0.88, 0.88), metallic=0.35, roughness=0.35)
+def paint_caliper(x) = x | mat("caliper_blue", color=(0.05, 0.20, 0.72), metallic=0.55, roughness=0.28)
+
+# ---------------------------------------------------------------- main body shell
+# Sculpted cross-sections lofted along the length, then rotated into car axes.
+def body_ws(s) = 1 - 0.15 * pow(max(0, 0.25 - s) / 1.25, 1.3) - 0.08 * pow(max(0, s - 0.25) / 0.75, 1.5)
+def body_ring(zt, zb, w, n=32) = [(-((zt + zb)/2 + ((zt - zb)/2) * sgnpow(sin(2*pi*i/n), 0.52)), w * body_ws(sin(2*pi*i/n)) * sgnpow(cos(2*pi*i/n), 0.52)) for i in range(n)]
+
+_specs = [
+  (-2290, 780, 250, 878),
+  (-2265, 880, 185, 912),
+  (-2230, 940, 150, 936),
+  (-2180, 975, 130, 950),
+  (-2100, 1000, 115, 955),
+  (-2000, 1012, 108, 960),
+  (-1880, 1020, 106, 964),
+  (-1750, 1026, 105, 966),
+  (-1600, 1032, 105, 968),
+  (-1450, 1035, 105, 970),
+  (-1250, 1032, 105, 962),
+  (-1100, 1028, 105, 954),
+  (-900, 1024, 105, 946),
+  (-700, 1020, 105, 940),
+  (-500, 1018, 105, 936),
+  (-250, 1016, 105, 934),
+  (0, 1014, 105, 932),
+  (250, 1012, 105, 932),
+  (500, 1008, 105, 932),
+  (750, 1005, 105, 934),
+  (850, 1005, 105, 936),
+  (950, 1000, 106, 938),
+  (1050, 985, 108, 940),
+  (1150, 950, 109, 942),
+  (1300, 900, 110, 948),
+  (1450, 880, 112, 956),
+  (1600, 876, 112, 960),
+  (1750, 870, 112, 964),
+  (1900, 865, 113, 965),
+  (2020, 860, 114, 963),
+  (2100, 852, 116, 960),
+  (2170, 842, 126, 954),
+  (2220, 825, 142, 940),
+  (2255, 800, 168, 918),
+  (2280, 760, 205, 885)
+]
+_stations = [(xx, body_ring(zt, zb, ww)) for (xx, zt, zb, ww) in _specs]
+_AX = 1470
+_RX = -1387
+_WY = 812
+_WZ = 330
+
+_raw_body = loft(_stations) | rot(0, 90, 0)
+_body = _raw_body | cut(cyl(392, 760, segs=64, axis=y), at=[(_AX, _WY, _WZ), (_AX, -_WY, _WZ), (_RX, _WY, _WZ), (_RX, -_WY, _WZ)])
+body = paint_white(_body) | smooth(40) | group("m2racing/body")
+
+# wide body wheel-arch flares
+def arch_flare(ax, sx) = paint_lb(arc_tube(center=(ax, 0, 330), rx=398, rz=398, start=0, end=180, r=30) | scale(1, 1.35, 1) | move(0, sx, 0))
+arch_lip_fl = arch_flare(_AX, 946) | group("m2racing/body/arches")
+arch_lip_fr = arch_flare(_AX, -946) | group("m2racing/body/arches")
+arch_lip_rl = arch_flare(_RX, 958) | group("m2racing/body/arches")
+arch_lip_rr = arch_flare(_RX, -958) | group("m2racing/body/arches")
+
+# ---------------------------------------------------------------- CFRP roof, pillars, glazing
+_ys = [-650, -480, -250, 0, 250, 480, 650]
+_rr1 = [(360, y, 1322 - 24 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr2 = [(200, y, 1348 - 22 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr3 = [(0, y, 1360 - 20 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr4 = [(-250, y, 1354 - 22 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr5 = [(-600, y, 1318 - 24 * pow(abs(y)/650, 1.55)) for y in _ys]
+roof = paint_carbon(sheet([_rr1, _rr2, _rr3, _rr4, _rr5], t=18)) | smooth(40) | group("m2racing/body")
+
+roof_antenna = paint_carbon(extrude2d([(-680, 1316), (-600, 1320), (-610, 1355), (-642, 1364), (-672, 1344)], -11, 11, plane="xz")) | group("m2racing/body")
+
+# A-pillars
+_ap_l = tube([(1008, 812, 958), (735, 742, 1132), (372, 645, 1308)], r=36)
+apillar_l = paint_white(_ap_l) | group("m2racing/body/pillars")
+apillar_r = paint_white(_ap_l | scale(1, -1, 1)) | group("m2racing/body/pillars")
+
+# roof side rails
+_rr_l = tube([(372, 645, 1308), (180, 652, 1332), (-150, 654, 1322), (-612, 643, 1300)], r=28)
+roof_rail_l = paint_white(_rr_l) | group("m2racing/body/pillars")
+roof_rail_r = paint_white(_rr_l | scale(1, -1, 1)) | group("m2racing/body/pillars")
+
+# B-pillars
+_bp_l = tube([(-145, 850, 905), (-155, 760, 1100), (-160, 652, 1318)], r=26)
+bpillar_l = paint_white(_bp_l) | group("m2racing/body/pillars")
+bpillar_r = paint_white(_bp_l | scale(1, -1, 1)) | group("m2racing/body/pillars")
+
+# C-pillars (wide fastback buttresses)
+_cp_l = tube([(-610, 643, 1300), (-930, 715, 1165), (-1325, 800, 1035)], r=48)
+cpillar_l = paint_white(_cp_l) | group("m2racing/body/pillars")
+cpillar_r = paint_white(_cp_l | scale(1, -1, 1)) | group("m2racing/body/pillars")
+
+# windshield header
+header_bar = paint_white(tube([(362, -642, 1305), (362, 0, 1312), (362, 642, 1305)], r=20)) | group("m2racing/body/pillars")
+
+# windshield
+_ws_bot = [(1005, -790, 908), (1005, -530, 960), (1005, -260, 992), (1005, 0, 1000), (1005, 260, 992), (1005, 530, 960), (1005, 790, 908)]
+_ws_top = [(355, -630, 1302), (355, -430, 1322), (355, -215, 1334), (355, 0, 1340), (355, 215, 1334), (355, 430, 1322), (355, 630, 1302)]
+windshield = paint_glass(sheet([_ws_bot, _ws_top], t=6)) | smooth(40) | group("m2racing/body/glass")
+
+# rear window
+_rw_top = [(-610, -630, 1300), (-610, -430, 1318), (-610, -215, 1330), (-610, 0, 1335), (-610, 215, 1330), (-610, 430, 1318), (-610, 630, 1300)]
+_rw_bot = [(-1320, -790, 965), (-1320, -530, 1008), (-1320, -260, 1030), (-1320, 0, 1035), (-1320, 260, 1030), (-1320, 530, 1008), (-1320, 790, 965)]
+rear_window = paint_glass(sheet([_rw_top, _rw_bot], t=6)) | smooth(40) | group("m2racing/body/glass")
+
+# front side windows
+_sw_bot = [(1000, 810, 960), (650, 840, 925), (250, 848, 908), (-140, 850, 905)]
+_sw_top = [(360, 642, 1302), (200, 650, 1330), (0, 652, 1337), (-150, 654, 1318)]
+_sw_l = sheet([_sw_bot, _sw_top], t=6)
+side_window_l = paint_glass(_sw_l) | smooth(40) | group("m2racing/body/glass")
+side_window_r = paint_glass(_sw_l | scale(1, -1, 1)) | smooth(40) | group("m2racing/body/glass")
+
+# Makrolon rear quarter windows
+_qw_bot = [(-140, 850, 905), (-500, 850, 908), (-900, 842, 920), (-1260, 808, 955)]
+_qw_top = [(-150, 654, 1318), (-610, 642, 1298), (-950, 720, 1150), (-1260, 795, 1040)]
+_qw_l = sheet([_qw_bot, _qw_top], t=6)
+quarter_window_l = paint_makrolon(_qw_l) | smooth(40) | group("m2racing/body/glass")
+quarter_window_r = paint_makrolon(_qw_l | scale(1, -1, 1)) | smooth(40) | group("m2racing/body/glass")
+
+# fuel filler neck in the left rear quarter window (Makrolon)
+_fuel_cap = cyl(58, 26, segs=32) | rot(-62, 0, 0) | move(-1020, 760, 1090)
+fuel_filler_l = paint_dark(_fuel_cap) | group("m2racing/body")
+fuel_filler_ring = paint_chrome(pipe(70, 56, 18) | rot(-62, 0, 0) | move(-1020, 760, 1090)) | group("m2racing/body")
+
+# ---------------------------------------------------------------- interior floor
+interior_floor = paint_interior(extrude2d(fillet2d([(-1330, -800, 60), (1010, -800, 60), (1010, 800, 60), (-1330, 800, 60)], segs=6), 1002, 1016)) | group("m2racing/interior")
+
+# ---------------------------------------------------------------- wheels (instanced)
+# local wheel axis = +Z (outboard), then rotated to car axles
+_tyre_profile = [(229, -118), (250, -131), (285, -132), (312, -118), (327, -85), (331, -40), (331, 40), (327, 85), (312, 118), (285, 132), (250, 131), (229, 118), (229, -118)]
+_tyre = paint_rubber(revolve(_tyre_profile, segs=64)) | smooth(40)
+_side_ring = paint_yellow(torus(278, 2.8, segs=64, rings=8) | move(0, 0, 131.5))
+_mark1 = paint_yellow(text3d("GOODYEAR", height=31, depth=2.4) | move(0, 282, 131.5))
+_mark2 = paint_yellow(text3d("EAGLE", height=31, depth=2.4) | rot(0, 0, 180) | move(0, -282, 131.5))
+
+_rim_barrel = revolve([(205, -127), (229, -127), (229, 127), (205, 127), (205, -127)], segs=64)
+_rim_lip_f = torus(231, 9, segs=64, rings=8) | move(0, 0, 121)
+_rim_lip_r = torus(231, 9, segs=64, rings=8) | move(0, 0, -121)
+_spokes = extrude2d([(50, -16), (210, -9), (210, 9), (50, 16)], 72, 102) | radial(10)
+_hub = cyl(72, 36, segs=32, z0=66)
+_rim = paint_forged(_rim_barrel | add(_rim_lip_f) | add(_rim_lip_r) | add(_spokes) | add(_hub)) | smooth(40)
+_cap = paint_chrome(cyl(32, 10, segs=24, z0=100))
+_lugs = paint_chrome(cyl(9, 16, segs=6, z0=100) | move(48, 0, 0) | radial(5))
+_disc = paint_steel(cyl(195, 26, segs=48, z0=-22)) | smooth(35)
+_disc_hat = paint_dark(cyl(78, 30, segs=32, z0=2))
+_caliper = paint_caliper(extrude2d(fillet2d([(-65, 120, 20), (55, 120, 20), (78, 152, 22), (78, 190, 20), (46, 216, 20), (-46, 216, 20), (-78, 190, 20), (-78, 152, 20)], segs=6), -48, 48)) | smooth(35)
+_caliper_l = _caliper | rot(0, 0, 180)
+
+_w_at = [(_AX, _WY, _WZ), (_AX, -_WY, _WZ), (_RX, _WY, _WZ), (_RX, -_WY, _WZ)]
+_w_rot = [(-90, 0, 0), (90, 0, 0), (-90, 0, 0), (90, 0, 0)]
+
+inst(_tyre, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="tyre")
+inst(_side_ring, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="tyre_ring")
+inst(_mark1, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="tyre_goodyear")
+inst(_mark2, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="tyre_eagle")
+inst(_rim, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="rim")
+inst(_cap, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="cap")
+inst(_lugs, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="lugs")
+inst(_disc, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="brake_disc")
+inst(_disc_hat, at=_w_at, rot=_w_rot, group="m2racing/wheels", name="brake_hat")
+inst(_caliper_l, at=[(_AX, _WY, _WZ), (_RX, _WY, _WZ)], rot=[(-90, 0, 0), (-90, 0, 0)], group="m2racing/wheels", name="caliper_l")
+inst(_caliper, at=[(_AX, -_WY, _WZ), (_RX, -_WY, _WZ)], rot=[(90, 0, 0), (90, 0, 0)], group="m2racing/wheels", name="caliper_r")
+
+
+
+
+
+# ================================================================ materials for lights/aero
+def paint_led_white(x) = x | mat("drl_led", color=(0.85, 0.90, 1.00), emissive=(0.78, 0.88, 1.00), emissive_strength=2.4, metallic=0.0, roughness=0.25)
+def paint_led_red(x) = x | mat("tail_led", color=(0.55, 0.02, 0.02), emissive=(1.00, 0.06, 0.05), emissive_strength=2.2, metallic=0.0, roughness=0.30)
+def paint_rain_led(x) = x | mat("rain_led", color=(0.50, 0.02, 0.02), emissive=(1.00, 0.04, 0.03), emissive_strength=3.0, metallic=0.0, roughness=0.30)
+def paint_lens(x) = x | mat("headlight_lens", color=(0.78, 0.84, 0.92), metallic=0.20, roughness=0.05, alpha=0.35, double_sided=true)
+def paint_exhaust(x) = x | mat("exhaust_ti", color=(0.42, 0.40, 0.37), metallic=0.92, roughness=0.32)
+
+# ================================================================ front fascia
+# kidney grille frames (left built, right mirrored)
+_kidney_l_raw = extrude2d(fillet2d([(62, 430, 18), (470, 420, 24), (505, 465, 20), (500, 690, 22), (455, 718, 22), (105, 722, 20), (68, 690, 18), (48, 470, 15)], segs=6), 2281, 2292, plane="yz")
+kidney_l = paint_black(_kidney_l_raw) | smooth(35) | group("m2racing/front/grille")
+kidney_r = paint_black(_kidney_l_raw | scale(1, -1, 1)) | smooth(35) | group("m2racing/front/grille")
+
+# horizontal kidney slats (instanced)
+_gslat = paint_slat(box(10, 400, 14))
+inst(_gslat, at=[(2296, 272, zz) for zz in [452, 492, 532, 572, 612, 652, 690]], group="m2racing/front/grille", name="kidney_slat_l")
+inst(_gslat, at=[(2296, -272, zz) for zz in [452, 492, 532, 572, 612, 652, 690]], group="m2racing/front/grille", name="kidney_slat_r")
+# black backing inside each kidney
+_back_l = paint_black(extrude2d(fillet2d([(70, 440, 12), (455, 432, 18), (492, 475, 16), (488, 682, 16), (446, 706, 16), (112, 710, 15), (80, 682, 14), (60, 478, 12)], segs=5), 2280.6, 2282.0, plane="yz"))
+kidney_back_l = _back_l | group("m2racing/front/grille")
+kidney_back_r = paint_black(extrude2d(fillet2d([(70, 440, 12), (455, 432, 18), (492, 475, 16), (488, 682, 16), (446, 706, 16), (112, 710, 15), (80, 682, 14), (60, 478, 12)], segs=5), 2280.6, 2282.0, plane="yz") | scale(1, -1, 1)) | group("m2racing/front/grille")
+
+# lower front intakes
+intake_center = paint_black(extrude2d(fillet2d([(-470, 260, 30), (470, 260, 30), (500, 300, 25), (470, 390, 25), (-470, 390, 25), (-500, 300, 25)], segs=5), 2280.6, 2283.0, plane="yz")) | group("m2racing/front/intakes")
+intake_side_l = paint_black(extrude2d(fillet2d([(575, 245, 24), (790, 240, 24), (830, 280, 26), (818, 385, 25), (640, 410, 24), (585, 365, 22)], segs=5), 2280.6, 2283.5, plane="yz")) | group("m2racing/front/intakes")
+intake_side_r = paint_black(extrude2d(fillet2d([(575, 245, 24), (790, 240, 24), (830, 280, 26), (818, 385, 25), (640, 410, 24), (585, 365, 22)], segs=5), 2280.6, 2283.5, plane="yz") | scale(1, -1, 1)) | group("m2racing/front/intakes")
+# horizontal center intake bars
+_cbar = paint_slat(box(10, 860, 12))
+inst(_cbar, at=[(2285, 0, zz) for zz in [280, 310, 340, 370]], group="m2racing/front/intakes", name="center_slat")
+# vertical side intake vanes
+_side_vane = paint_slat(box(20, 14, 140))
+inst(_side_vane, at=[(2285, 620, 325), (2285, 690, 325), (2285, 760, 325), (2285, -620, 325), (2285, -690, 325), (2285, -760, 325)], group="m2racing/front/intakes", name="side_vane")
+
+# headlights (angular LED clusters proud of the front fascia)
+_hl_prof = fillet2d([(540, 726, 10), (585, 700, 12), (660, 672, 14), (750, 658, 12), (800, 652, 12), (812, 664, 10), (795, 682, 10), (705, 696, 10), (620, 722, 10), (570, 746, 10), (546, 742, 8)], segs=5)
+_hl_housing_raw = extrude2d(_hl_prof, 2280.6, 2290, plane="yz")
+hl_l_housing = paint_dark(_hl_housing_raw) | smooth(35) | group("m2racing/front/headlights")
+hl_r_housing = paint_dark(_hl_housing_raw | scale(1, -1, 1)) | smooth(35) | group("m2racing/front/headlights")
+_hl_lens_raw = extrude2d(fillet2d([(544, 728, 10), (588, 704, 10), (660, 678, 12), (750, 664, 10), (798, 658, 10), (808, 666, 8), (792, 678, 8), (704, 692, 8), (620, 716, 8), (572, 738, 8), (548, 736, 6)], segs=5), 2290, 2295, plane="yz")
+hl_l_lens = paint_lens(_hl_lens_raw) | group("m2racing/front/headlights")
+hl_r_lens = paint_lens(_hl_lens_raw | scale(1, -1, 1)) | group("m2racing/front/headlights")
+_drl1_raw = box(8, 190, 12) | move(2296.5, 688, 694)
+_drl2_raw = box(8, 95, 10) | rot(32, 0, 0) | move(2296.5, 768, 676)
+hl_l_drl1 = paint_led_white(_drl1_raw) | group("m2racing/front/headlights")
+hl_r_drl1 = paint_led_white(_drl1_raw | scale(1, -1, 1)) | group("m2racing/front/headlights")
+hl_l_drl2 = paint_led_white(_drl2_raw) | group("m2racing/front/headlights")
+hl_r_drl2 = paint_led_white(_drl2_raw | scale(1, -1, 1)) | group("m2racing/front/headlights")
+_proj_bezel = paint_dark(cyl(28, 8, segs=24, axis=x))
+_proj_lens = paint_led_white(cyl(20, 8, segs=24, axis=x))
+inst(_proj_bezel, at=[(2295, 640, 704), (2295, 722, 686), (2295, -640, 704), (2295, -722, 686)], group="m2racing/front/headlights", name="hl_bezel")
+inst(_proj_lens, at=[(2298, 640, 704), (2298, 722, 686), (2298, -640, 704), (2298, -722, 686)], group="m2racing/front/headlights", name="hl_projector")
+# front splitter + support rods
+splitter = paint_carbon(extrude2d(fillet2d([(2297, 0, 110), (2210, 620, 120), (2100, 880, 90), (1800, 935, 70), (1480, 900, 60), (1430, 650, 50), (1430, -650, 50), (1480, -900, 60), (1800, -935, 70), (2100, -880, 90), (2210, -620, 120)], segs=6), 84, 114)) | smooth(35) | group("m2racing/aero")
+_rod_l = paint_chrome(tube([(2225, 520, 114), (2240, 520, 248)], r=7))
+splitter_rod_l = _rod_l | group("m2racing/aero")
+splitter_rod_r = paint_chrome(tube([(2225, -520, 114), (2240, -520, 248)], r=7)) | group("m2racing/aero")
+# splitter end fences
+splitter_fence_l = paint_carbon(extrude2d(fillet2d([(2090, 882, 20), (2210, 855, 20), (2210, 860, 12), (2090, 905, 12)], segs=4), 80, 200, plane="xz")) | group("m2racing/aero")
+splitter_fence_r = paint_carbon(extrude2d(fillet2d([(2090, 882, 20), (2210, 855, 20), (2210, 860, 12), (2090, 905, 12)], segs=4), 80, 200, plane="xz") | scale(1, -1, 1)) | group("m2racing/aero")
+
+# front canards / dive planes
+_can_prof = fillet2d([(2010, 880, 18), (2130, 895, 20), (2225, 930, 26), (2210, 976, 26), (2100, 958, 20), (1990, 922, 18)], segs=5)
+canard_l1 = paint_carbon(extrude2d(_can_prof, 300, 313)) | group("m2racing/aero")
+canard_r1 = paint_carbon(extrude2d(_can_prof, 300, 313) | scale(1, -1, 1)) | group("m2racing/aero")
+canard_l2 = paint_carbon(extrude2d(_can_prof, 362, 375)) | group("m2racing/aero")
+canard_r2 = paint_carbon(extrude2d(_can_prof, 362, 375) | scale(1, -1, 1)) | group("m2racing/aero")
+
+# side skirts
+_skirt_prof = fillet2d([(1135, 900, 40), (1135, 978, 40), (1060, 995, 30), (-895, 995, 30), (-975, 962, 40), (-975, 900, 40)], segs=5)
+skirt_l = paint_carbon(extrude2d(_skirt_prof, 98, 186)) | smooth(35) | group("m2racing/aero")
+skirt_r = paint_carbon(extrude2d(_skirt_prof, 98, 186) | scale(1, -1, 1)) | smooth(35) | group("m2racing/aero")
+skirt_fin_fl = paint_carbon(box(16, 36, 150, at=(1125, 984, 178))) | group("m2racing/aero")
+skirt_fin_fr = paint_carbon(box(16, 36, 150, at=(1125, -984, 178))) | group("m2racing/aero")
+skirt_fin_rl = paint_carbon(box(16, 36, 150, at=(-965, 976, 178))) | group("m2racing/aero")
+skirt_fin_rr = paint_carbon(box(16, 36, 150, at=(-965, -976, 178))) | group("m2racing/aero")
+
+# ================================================================ rear aero, wing, lights, exhaust
+# swan-neck rear wing
+_wing_prof = [(174, 2), (160, 16), (120, 32), (40, 42), (-60, 46), (-175, 56), (-175, 44), (-60, 30), (40, 26), (120, 16), (160, 4)]
+wing_plane = paint_carbon(extrude2d(_wing_prof, -900, 900, plane="xz") | move(-1990, 0, 1295)) | smooth(35) | group("m2racing/aero/wing")
+# gurney flap
+wing_gurney = paint_carbon(box(14, 1790, 22, at=(-2172, 0, 1367))) | group("m2racing/aero/wing")
+# endplates
+_ep_prof = fillet2d([(-1800, 1280, 16), (-1790, 1345, 18), (-1810, 1375, 16), (-2175, 1385, 18), (-2190, 1330, 16), (-2165, 1245, 16), (-1880, 1250, 14)], segs=5)
+wing_endplate_l = paint_carbon(extrude2d(_ep_prof, 900, 920, plane="xz")) | smooth(35) | group("m2racing/aero/wing")
+wing_endplate_r = paint_carbon(extrude2d(_ep_prof, -920, -900, plane="xz")) | smooth(35) | group("m2racing/aero/wing")
+# endplate livery accents
+_ep_liv_l = paint_lb(extrude2d(fillet2d([(-1840, 1300, 12), (-2140, 1310, 12), (-2150, 1340, 12), (-1840, 1332, 12)], segs=4), 920, 924, plane="xz"))
+wing_endplate_l_blue = _ep_liv_l | group("m2racing/aero/wing")
+wing_endplate_r_blue = paint_lb(extrude2d(fillet2d([(-1840, 1300, 12), (-2140, 1310, 12), (-2150, 1340, 12), (-1840, 1332, 12)], segs=4), -924, -920, plane="xz")) | group("m2racing/aero/wing")
+_ep_liv_r = paint_red(extrude2d(fillet2d([(-2150, 1345, 10), (-2175, 1350, 10), (-2170, 1378, 10), (-2140, 1376, 10)], segs=4), 920, 924, plane="xz"))
+wing_endplate_l_red = _ep_liv_r | group("m2racing/aero/wing")
+wing_endplate_r_red = paint_red(extrude2d(fillet2d([(-2150, 1345, 10), (-2175, 1350, 10), (-2170, 1378, 10), (-2140, 1376, 10)], segs=4), -924, -920, plane="xz")) | group("m2racing/aero/wing")
+# swan-neck uprights
+_upr_l = paint_carbon(tube([(-1715, 365, 1018), (-1680, 365, 1185), (-1740, 365, 1310), (-1860, 365, 1345), (-1990, 365, 1327)], r=30))
+wing_upright_l = _upr_l | smooth(35) | group("m2racing/aero/wing")
+wing_upright_r = paint_carbon(tube([(-1715, -365, 1018), (-1680, -365, 1185), (-1740, -365, 1310), (-1860, -365, 1345), (-1990, -365, 1327)], r=30)) | smooth(35) | group("m2racing/aero/wing")
+wing_base_l = paint_carbon(box(150, 95, 16, at=(-1715, 365, 1022))) | group("m2racing/aero/wing")
+wing_base_r = paint_carbon(box(150, 95, 16, at=(-1715, -365, 1022))) | group("m2racing/aero/wing")
+
+# rear diffuser
+diffuser = paint_carbon(extrude2d(fillet2d([(-2020, 112, 16), (-2298, 142, 20), (-2306, 232, 18), (-2248, 258, 18), (-2050, 198, 14)], segs=4), -860, 860, plane="xz")) | smooth(35) | group("m2racing/aero/diffuser")
+_fin_prof = fillet2d([(-2055, 102, 12), (-2306, 138, 12), (-2306, 218, 12), (-2055, 172, 12)], segs=4)
+_fin = paint_carbon(extrude2d(_fin_prof, -9, 9, plane="xz")) | smooth(35)
+inst(_fin, at=[(0, yy, 0) for yy in [-760, -507, -254, 0, 254, 507, 760]], group="m2racing/aero/diffuser", name="diffuser_fin")
+
+# exhaust tips
+_tip = paint_exhaust(pipe(52, 44, 112) | rot(0, 90, 0)) | smooth(35)
+inst(_tip, at=[(-2255, 310, 252), (-2255, 440, 252), (-2255, -310, 252), (-2255, -440, 252)], group="m2racing/rear/exhaust", name="exhaust_tip")
+muffler = paint_dark(box(260, 620, 110, at=(-2095, 0, 255))) | group("m2racing/rear/exhaust")
+
+# taillights (slim angled LED bars on the rear face)
+_tl_prof = fillet2d([(470, 760, 10), (560, 768, 10), (660, 752, 12), (760, 720, 12), (805, 690, 10), (790, 672, 10), (700, 700, 12), (600, 724, 12), (500, 736, 10), (460, 730, 8)], segs=5)
+_tl_housing_raw = extrude2d(_tl_prof, -2298, -2286, plane="yz")
+tl_l_housing = paint_dark(_tl_housing_raw) | smooth(35) | group("m2racing/rear/taillights")
+tl_r_housing = paint_dark(_tl_housing_raw | scale(1, -1, 1)) | smooth(35) | group("m2racing/rear/taillights")
+_tl_bar1_raw = box(10, 285, 16) | rot(-12, 0, 0) | move(-2300, 640, 724)
+_tl_bar2_raw = box(10, 100, 14) | rot(-12, 0, 0) | move(-2300, 525, 745)
+tl_l_bar1 = paint_led_red(_tl_bar1_raw) | group("m2racing/rear/taillights")
+tl_r_bar1 = paint_led_red(_tl_bar1_raw | scale(1, -1, 1)) | group("m2racing/rear/taillights")
+tl_l_bar2 = paint_led_red(_tl_bar2_raw) | group("m2racing/rear/taillights")
+tl_r_bar2 = paint_led_red(_tl_bar2_raw | scale(1, -1, 1)) | group("m2racing/rear/taillights")
+# rear fog / rain light
+rain_housing = paint_black(box(18, 170, 62, at=(-2294, 0, 432))) | group("m2racing/rear/lights")
+rain_light = paint_rain_led(box(8, 140, 44, at=(-2305, 0, 432))) | group("m2racing/rear/lights")
+
+# rear towing ring
+rear_tow_stalk = paint_red(box(50, 24, 24, at=(-2264, 500, 330))) | group("m2racing/rear")
+rear_tow_ring = paint_red(torus(30, 9, segs=28, rings=10) | rot(90, 0, 0) | move(-2268, 500, 330)) | smooth(35) | group("m2racing/rear")
+
+# ================================================================ mirrors, hood/trunk hardware
+# side mirrors
+_mir_prof = fillet2d([(930, 1020, 20), (1034, 1025, 22), (1034, 1085, 22), (1008, 1106, 20), (940, 1100, 20), (915, 1060, 18)], segs=6)
+_mir_h_l = extrude2d(_mir_prof, 790, 852, plane="yz")
+mirror_l_housing = paint_white(_mir_h_l) | smooth(35) | group("m2racing/body/mirrors")
+mirror_r_housing = paint_white(_mir_h_l | scale(1, -1, 1)) | smooth(35) | group("m2racing/body/mirrors")
+mirror_l_glass = paint_chrome(box(8, 86, 50, at=(785, 982, 1064))) | group("m2racing/body/mirrors")
+mirror_r_glass = paint_chrome(box(8, 86, 50, at=(785, -982, 1064))) | group("m2racing/body/mirrors")
+mirror_l_stalk = paint_black(tube([(872, 852, 930), (846, 905, 1000), (820, 955, 1055)], r=16)) | group("m2racing/body/mirrors")
+mirror_r_stalk = paint_black(tube([(872, -852, 930), (846, -905, 1000), (820, -955, 1055)], r=16)) | group("m2racing/body/mirrors")
+mirror_l_cap = paint_lb(box(60, 88, 8, at=(821, 984, 1110))) | group("m2racing/body/mirrors")
+mirror_r_cap = paint_red(box(60, 88, 8, at=(821, -984, 1110))) | group("m2racing/body/mirrors")
+
+# hood quick-release pins and trunk pins (instanced)
+_pin = paint_chrome(cyl(24, 8, segs=24, z0=0))
+_pin_core = paint_dark(cyl(9, 5, segs=16, z0=5))
+_pin_at = [(2095, 630, 820), (2095, -630, 820), (1220, 640, 876), (1220, -640, 876), (-2070, 560, 981), (-2070, -560, 981), (-1900, 560, 998), (-1900, -560, 998)]
+_pin_rot = [(0, 7, 0), (0, 7, 0), (0, 8, 0), (0, 8, 0), (0, -8, 0), (0, -8, 0), (0, -4, 0), (0, -4, 0)]
+inst(_pin, at=_pin_at, rot=_pin_rot, group="m2racing/body/pins", name="quick_release_pin")
+inst(_pin_core, at=_pin_at, rot=_pin_rot, group="m2racing/body/pins", name="pin_core")
+
+# BMW roundels (hood and trunk)
+def roundel_wedge(a0, a1) = extrude2d([(0, 0)] + [(52 * cos((a0 + (a1 - a0) * i / 12) * pi / 180), 52 * sin((a0 + (a1 - a0) * i / 12) * pi / 180)) for i in range(13)], 7, 11)
+_r_black = cyl(70, 4, segs=48, z0=0)
+_r_blue = cyl(52, 3, segs=40, z0=4)
+_r_w1 = roundel_wedge(90, 180)
+_r_w2 = roundel_wedge(270, 360)
+def roundel_place(m, ry, px, pz) = m | rot(0, ry, 0) | move(px, 0, pz)
+roundel_hood_black = paint_black(roundel_place(_r_black, 6, 2085, 842)) | group("m2racing/body/roundels")
+roundel_hood_blue = paint_lb(roundel_place(_r_blue, 6, 2085, 842)) | group("m2racing/body/roundels")
+roundel_hood_w1 = paint_white(roundel_place(_r_w1, 6, 2085, 842)) | group("m2racing/body/roundels")
+roundel_hood_w2 = paint_white(roundel_place(_r_w2, 6, 2085, 842)) | group("m2racing/body/roundels")
+roundel_trunk_black = paint_black(roundel_place(_r_black, -18, -2090, 995)) | group("m2racing/body/roundels")
+roundel_trunk_blue = paint_lb(roundel_place(_r_blue, -18, -2090, 995)) | group("m2racing/body/roundels")
+roundel_trunk_w1 = paint_white(roundel_place(_r_w1, -18, -2090, 995)) | group("m2racing/body/roundels")
+roundel_trunk_w2 = paint_white(roundel_place(_r_w2, -18, -2090, 995)) | group("m2racing/body/roundels")
+
+# ================================================================ BMW M Motorsport livery
+# Conformal sheets generated straight from the body section data (no projection fold risk).
+def ang(a0, a1, i, n=6) = (a0 + (a1 - a0) * i / (n - 1)) * pi / 180
+def py(w, off, a) = w * body_ws(sin(a)) * sgnpow(cos(a), 0.52) * off
+def pz(zt, zb, off, a) = (zt + zb)/2 + ((zt - zb)/2) * sgnpow(sin(a), 0.52) * off
+def srow(x, zt, zb, w, a0, a1, n=6, sym=1, o=1.001) = [(x, sym * w * (1 - 0.15 * pow(max(0, 0.25 - sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)) / 1.25, 1.3) - 0.08 * pow(max(0, sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) - 0.25) / 0.75, 1.5)) * ((1 if cos((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) >= 0 else -1) * pow(abs(cos((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)), 0.52)) * o, (zt + zb)/2 + ((zt - zb)/2) * ((1 if sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) >= 0 else -1) * pow(abs(sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)), 0.52)) * o) for i in range(n)]
+def side_sheet(x0, x1, a0, a1, k0, k1, sym=1, n=6, o=1.001) = sheet([srow(x, zt, zb, w, a0 + k0 * (x - x0), a1 + k1 * (x - x0), n, sym, o) for (x, zt, zb, w) in _specs if x >= min(x0, x1) and x <= max(x0, x1)], t=0.8)
+def top_sheet(x0, x1, a0, a1, k0, k1, n=9, o=1.001) = sheet([srow(x, zt, zb, w, a0 + k0 * (x - x0), a1 + k1 * (x - x0), n, 1, o) for (x, zt, zb, w) in _specs if x >= min(x0, x1) and x <= max(x0, x1)], t=0.8)
+
+# ---- side livery: lower black band, door, fenders, rear quarter, tail, nose
+liv_l_band = paint_black(side_sheet(-940, 1020, -38, -20, 0.0, 0.0, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_band = paint_black(side_sheet(-940, 1020, -38, -20, 0.0, 0.0, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+
+liv_l_dblue1 = paint_lb(side_sheet(350, 1000, -30, -2, 0.025, 0.010, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_dblue1 = paint_lb(side_sheet(350, 1000, -30, -2, 0.025, 0.010, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_dblue2 = paint_lb(side_sheet(500, 750, 0, 32, -0.02, 0.04, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_dblue2 = paint_lb(side_sheet(500, 750, 0, 32, -0.02, 0.04, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_dblue3 = paint_lb(side_sheet(650, 1020, 8, 36, -0.03, -0.015, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_dblue3 = paint_lb(side_sheet(650, 1020, 8, 36, -0.03, -0.015, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_dblue4 = paint_lb(side_sheet(0, 500, -30, -12, 0.01, 0.03, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_dblue4 = paint_lb(side_sheet(0, 500, -30, -12, 0.01, 0.03, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_ddark = paint_db(side_sheet(700, 1000, -32, -16, 0.02, 0.02, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_ddark = paint_db(side_sheet(700, 1000, -32, -16, 0.02, 0.02, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_dred = paint_red(side_sheet(500, 750, -8, 10, 0.05, 0.03, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_dred = paint_red(side_sheet(500, 750, -8, 10, 0.05, 0.03, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+liv_l_fblue = paint_lb(side_sheet(1070, 1900, 30, 52, 0.010, 0.005, 1, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_fblue = paint_lb(side_sheet(1070, 1900, 30, 52, 0.010, 0.005, -1, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_fdark = paint_db(side_sheet(1070, 1500, 34, 50, 0.03, 0.02, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_fdark = paint_db(side_sheet(1070, 1500, 34, 50, 0.03, 0.02, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_fred = paint_red(side_sheet(1450, 1900, 38, 54, 0.02, 0.01, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_fred = paint_red(side_sheet(1450, 1900, 38, 54, 0.02, 0.01, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+liv_l_rablue = paint_lb(side_sheet(-1780, -1000, 16, 40, 0.008, 0.004, 1, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_rablue = paint_lb(side_sheet(-1780, -1000, 16, 40, 0.008, 0.004, -1, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_radark = paint_db(side_sheet(-1500, -1100, 24, 38, 0.03, 0.02, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_radark = paint_db(side_sheet(-1500, -1100, 24, 38, 0.03, 0.02, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_rared = paint_red(side_sheet(-1750, -1450, 20, 34, 0.015, 0.02, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_rared = paint_red(side_sheet(-1750, -1450, 20, 34, 0.015, 0.02, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+liv_l_rqblue = paint_lb(side_sheet(-950, -250, -30, 12, 0.03, 0.04, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_rqblue = paint_lb(side_sheet(-950, -250, -30, 12, 0.03, 0.04, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_rqdark = paint_db(side_sheet(-800, -400, 8, 34, 0.02, 0.03, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_rqdark = paint_db(side_sheet(-800, -400, 8, 34, 0.02, 0.03, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_rqred = paint_red(side_sheet(-950, -650, 14, 32, 0.03, 0.02, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_rqred = paint_red(side_sheet(-950, -650, 14, 32, 0.03, 0.02, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+liv_l_tblue_hi = paint_lb(side_sheet(-1900, -2260, 10, 32, 0.02, 0.01, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_tblue_hi = paint_lb(side_sheet(-1900, -2260, 10, 32, 0.02, 0.01, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_tblue_lo = paint_lb(side_sheet(-1860, -2120, -30, -8, 0.02, 0.01, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_tblue_lo = paint_lb(side_sheet(-1860, -2120, -30, -8, 0.02, 0.01, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_tdark = paint_db(side_sheet(-2120, -2260, -28, 6, -0.02, 0.0, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_tdark = paint_db(side_sheet(-2120, -2260, -28, 6, -0.02, 0.0, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_tred = paint_red(side_sheet(-1900, -2100, 18, 30, -0.04, -0.02, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_tred = paint_red(side_sheet(-1900, -2100, 18, 30, -0.04, -0.02, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+liv_l_nblue_hi = paint_lb(side_sheet(1880, 2260, 8, 30, -0.01, -0.02, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_nblue_hi = paint_lb(side_sheet(1880, 2260, 8, 30, -0.01, -0.02, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_nblue_lo = paint_lb(side_sheet(1880, 2120, -30, -8, -0.02, -0.01, 1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_r_nblue_lo = paint_lb(side_sheet(1880, 2120, -30, -8, -0.02, -0.01, -1, 6, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_l_ndark = paint_db(side_sheet(2050, 2260, -32, -10, -0.1, -0.02, 1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_r_ndark = paint_db(side_sheet(2050, 2260, -32, -10, -0.1, -0.02, -1, 6, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_l_nred = paint_red(side_sheet(1880, 2080, 14, 28, -0.05, -0.03, 1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_r_nred = paint_red(side_sheet(1880, 2080, 14, 28, -0.05, -0.03, -1, 6, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+# ---- hood and trunk top livery + hood vents
+liv_hood_blue_l = paint_lb(top_sheet(1080, 1900, 56, 86, 0.012, 0.003, 8, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_hood_blue_r = paint_lb(top_sheet(1100, 1850, 96, 124, -0.006, -0.008, 8, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_hood_dark_l = paint_db(top_sheet(1080, 1400, 58, 78, 0.03, 0.02, 7, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_hood_red_l = paint_red(top_sheet(1450, 1750, 62, 80, 0.02, 0.01, 7, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_hood_red_r = paint_red(top_sheet(1250, 1600, 100, 116, -0.02, -0.01, 7, 1.0024)) | smooth(40) | group("m2racing/livery")
+liv_hood_vent_l = paint_black(top_sheet(1545, 1900, 66, 84, 0.004, 0.004, 7, 1.003)) | smooth(40) | group("m2racing/livery")
+liv_hood_vent_r = paint_black(top_sheet(1545, 1900, 96, 114, -0.004, -0.004, 7, 1.003)) | smooth(40) | group("m2racing/livery")
+
+liv_trunk_blue_l = paint_lb(top_sheet(-2240, -1900, 60, 88, 0.02, 0.003, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_trunk_blue_r = paint_lb(top_sheet(-2200, -1880, 94, 122, -0.004, -0.005, 7, 1.001)) | smooth(40) | group("m2racing/livery")
+liv_trunk_dark_r = paint_db(top_sheet(-2240, -2000, 96, 112, -0.02, -0.01, 7, 1.0018)) | smooth(40) | group("m2racing/livery")
+liv_trunk_red_l = paint_red(top_sheet(-2180, -2000, 64, 80, 0.02, 0.01, 7, 1.0024)) | smooth(40) | group("m2racing/livery")
+
+# ---- planar cap livery on the front and rear faces
+_fc_blue_l = [(505, 260), (790, 270), (835, 390), (820, 600), (700, 705), (560, 670), (520, 520)]
+_fc_blue_r = [(-yy, zz) for (yy, zz) in _fc_blue_l]
+_fc_dark_l = [(560, 300), (710, 310), (760, 450), (660, 520), (560, 440)]
+_fc_dark_r = [(-yy, zz) for (yy, zz) in _fc_dark_l]
+_fc_red_l = [(760, 320), (840, 390), (840, 520), (780, 600), (720, 530), (760, 430)]
+_fc_red_r = [(-yy, zz) for (yy, zz) in _fc_red_l]
+liv_fc_blue_l = paint_lb(extrude2d(_fc_blue_l, 2280.2, 2281.4, plane="yz")) | group("m2racing/livery")
+liv_fc_blue_r = paint_lb(extrude2d(_fc_blue_r, 2280.2, 2281.4, plane="yz")) | group("m2racing/livery")
+liv_fc_dark_l = paint_db(extrude2d(_fc_dark_l, 2281.5, 2282.7, plane="yz")) | group("m2racing/livery")
+liv_fc_dark_r = paint_db(extrude2d(_fc_dark_r, 2281.5, 2282.7, plane="yz")) | group("m2racing/livery")
+liv_fc_red_l = paint_red(extrude2d(_fc_red_l, 2281.5, 2282.7, plane="yz")) | group("m2racing/livery")
+liv_fc_red_r = paint_red(extrude2d(_fc_red_r, 2281.5, 2282.7, plane="yz")) | group("m2racing/livery")
+
+_rc_blue_l1 = [(470, 280), (760, 290), (800, 380), (760, 470), (560, 500), (450, 420)]
+_rc_blue_r1 = [(-yy, zz) for (yy, zz) in _rc_blue_l1]
+_rc_blue_l2 = [(560, 520), (780, 480), (800, 600), (700, 700), (580, 700), (520, 640), (600, 590)]
+_rc_blue_r2 = [(-yy, zz) for (yy, zz) in _rc_blue_l2]
+_rc_dark_l = [(600, 520), (720, 500), (760, 560), (700, 630), (600, 590)]
+_rc_dark_r = [(-yy, zz) for (yy, zz) in _rc_dark_l]
+_rc_red_l = [(720, 330), (800, 380), (780, 470), (720, 450)]
+_rc_red_r = [(-yy, zz) for (yy, zz) in _rc_red_l]
+_rc_vent_l = [(630, 590), (760, 600), (745, 665), (660, 650)]
+_rc_vent_r = [(-yy, zz) for (yy, zz) in _rc_vent_l]
+liv_rc_blue_l1 = paint_lb(extrude2d(_rc_blue_l1, -2291.4, -2290.2, plane="yz")) | group("m2racing/livery")
+liv_rc_blue_r1 = paint_lb(extrude2d(_rc_blue_r1, -2291.4, -2290.2, plane="yz")) | group("m2racing/livery")
+liv_rc_blue_l2 = paint_lb(extrude2d(_rc_blue_l2, -2291.4, -2290.2, plane="yz")) | group("m2racing/livery")
+liv_rc_blue_r2 = paint_lb(extrude2d(_rc_blue_r2, -2291.4, -2290.2, plane="yz")) | group("m2racing/livery")
+liv_rc_dark_l = paint_db(extrude2d(_rc_dark_l, -2292.7, -2291.5, plane="yz")) | group("m2racing/livery")
+liv_rc_dark_r = paint_db(extrude2d(_rc_dark_r, -2292.7, -2291.5, plane="yz")) | group("m2racing/livery")
+liv_rc_red_l = paint_red(extrude2d(_rc_red_l, -2292.7, -2291.5, plane="yz")) | group("m2racing/livery")
+liv_rc_red_r = paint_red(extrude2d(_rc_red_r, -2292.7, -2291.5, plane="yz")) | group("m2racing/livery")
+liv_rc_vent_l = paint_black(extrude2d(_rc_vent_l, -2293.4, -2292.2, plane="yz")) | group("m2racing/livery")
+liv_rc_vent_r = paint_black(extrude2d(_rc_vent_r, -2293.4, -2292.2, plane="yz")) | group("m2racing/livery")
+# ---- number panels, lettering and small vents (mapped onto safe flat-ish body zones)
+def projL(x) = x | map_surface(_body, mode="project", dir=(0, -1, 0), offset=0.2, subdivs=2)
+def projR(x) = x | map_surface(_body, mode="project", dir=(0, 1, 0), offset=0.2, subdivs=2)
+def projL2(x) = x | map_surface(_body, mode="project", dir=(0, -1, 0), offset=1.2, subdivs=2)
+def projR2(x) = x | map_surface(_body, mode="project", dir=(0, 1, 0), offset=1.2, subdivs=2)
+def plateL(pts) = projL(extrude2d(pts, -0.4, 0.4, plane="xz"))
+def plateR(pts) = projR(extrude2d(pts, -0.4, 0.4, plane="xz"))
+def plateL2(pts) = projL2(extrude2d(pts, -0.4, 0.4, plane="xz"))
+def plateR2(pts) = projR2(extrude2d(pts, -0.4, 0.4, plane="xz"))
+_s_num = [(20, 470), (360, 470), (360, 810), (20, 810)]
+liv_l_num = paint_black(plateL(_s_num)) | group("m2racing/livery")
+liv_r_num = paint_black(plateR(_s_num)) | group("m2racing/livery")
+def txtSide(s, h, d, xc, zc, off) = text3d(s, height=h, depth=d) | rot(90, 0, 0) | move(xc, 0, zc) | map_surface(_body, mode="project", dir=(0, -1, 0), offset=off, subdivs=2)
+def txtSideR(s, h, d, xc, zc, off) = text3d(s, height=h, depth=d) | rot(90, 0, 0) | move(xc, 0, zc) | map_surface(_body, mode="project", dir=(0, 1, 0), offset=off, subdivs=2)
+num_l = paint_white(txtSide("1", 285, 5, 190, 640, 1.4)) | group("m2racing/livery")
+num_r = paint_white(txtSideR("1", 285, 5, 190, 640, 1.4)) | group("m2racing/livery")
+side_text_l = paint_white(txtSide("BMW M MOTORSPORT", 46, 3, 560, 270, 1.4)) | group("m2racing/livery")
+side_text_r = paint_white(txtSideR("BMW M MOTORSPORT", 46, 3, 560, 270, 1.4)) | group("m2racing/livery")
+_s_fvent1 = [(990, 700), (1036, 722), (1038, 698), (994, 676)]
+_s_fvent2 = [(990, 640), (1036, 662), (1038, 638), (994, 616)]
+_s_fvent3 = [(990, 580), (1036, 602), (1038, 578), (994, 556)]
+_s_rvent1 = [(-1910, 600), (-2030, 665), (-2015, 630), (-1900, 565)]
+_s_rvent2 = [(-1910, 530), (-2030, 595), (-2015, 560), (-1900, 495)]
+liv_l_fvent1 = paint_black(plateL2(_s_fvent1)) | group("m2racing/livery")
+liv_r_fvent1 = paint_black(plateR2(_s_fvent1)) | group("m2racing/livery")
+liv_l_fvent2 = paint_black(plateL2(_s_fvent2)) | group("m2racing/livery")
+liv_r_fvent2 = paint_black(plateR2(_s_fvent2)) | group("m2racing/livery")
+liv_l_fvent3 = paint_black(plateL2(_s_fvent3)) | group("m2racing/livery")
+liv_r_fvent3 = paint_black(plateR2(_s_fvent3)) | group("m2racing/livery")
+liv_l_rvent1 = paint_black(plateL2(_s_rvent1)) | group("m2racing/livery")
+liv_r_rvent1 = paint_black(plateR2(_s_rvent1)) | group("m2racing/livery")
+liv_l_rvent2 = paint_black(plateL2(_s_rvent2)) | group("m2racing/livery")
+liv_r_rvent2 = paint_black(plateR2(_s_rvent2)) | group("m2racing/livery")
+
+
+
+
+
+
+# ================================================================ interior: FIA roll cage, seat, harness, controls
+def paint_seat(x) = x | mat("seat_fabric", color=(0.055, 0.058, 0.065), metallic=0.0, roughness=0.86)
+def paint_belt(x) = x | mat("belt_red", color=(0.72, 0.05, 0.07), metallic=0.0, roughness=0.62)
+def paint_glow(x) = x | mat("dash_display", color=(0.03, 0.09, 0.14), emissive=(0.10, 0.55, 0.95), emissive_strength=1.8, metallic=0.0, roughness=0.25)
+def paint_suede(x) = x | mat("suede_black", color=(0.04, 0.04, 0.045), metallic=0.0, roughness=0.90)
+def paint_ext(x) = x | mat("extinguisher_red", color=(0.72, 0.05, 0.05), metallic=0.25, roughness=0.35)
+
+# welded safety roll cage (DMSB/FIA style)
+_hoop = tube([(-430, 545, 1010), (-430, 545, 1320)], r=22)
+  | add(tube([(-430, -545, 1010), (-430, -545, 1320)], r=22))
+  | add(tube([(-430, -560, 1318), (-430, 560, 1318)], r=22))
+  | add(tube([(-430, -560, 1180), (-430, 560, 1180)], r=20))
+  | add(tube([(-430, -560, 1180), (-430, 560, 1318)], r=18))
+cage_hoop = paint_cage(_hoop) | smooth(35) | group("m2racing/interior/cage")
+cage_apillar_l = paint_cage(tube([(1000, 760, 1020), (700, 700, 1180), (360, 560, 1300)], r=20)) | group("m2racing/interior/cage")
+cage_apillar_r = paint_cage(tube([(1000, -760, 1020), (700, -700, 1180), (360, -560, 1300)], r=20)) | group("m2racing/interior/cage")
+cage_roof_rail_l = paint_cage(tube([(360, 560, 1300), (0, 555, 1315), (-560, 545, 1305)], r=20)) | group("m2racing/interior/cage")
+cage_roof_rail_r = paint_cage(tube([(360, -560, 1300), (0, -555, 1315), (-560, -545, 1305)], r=20)) | group("m2racing/interior/cage")
+cage_roof_cross = paint_cage(tube([(40, -560, 1305), (40, 560, 1305)], r=18)) | group("m2racing/interior/cage")
+cage_door_l_up = paint_cage(tube([(930, 720, 1030), (-410, 535, 1265)], r=20)) | group("m2racing/interior/cage")
+cage_door_l_low = paint_cage(tube([(900, 720, 1250), (-430, 535, 1035)], r=20)) | group("m2racing/interior/cage")
+cage_door_r_up = paint_cage(tube([(930, -720, 1030), (-410, -535, 1265)], r=20)) | group("m2racing/interior/cage")
+cage_door_r_low = paint_cage(tube([(900, -720, 1250), (-430, -535, 1035)], r=20)) | group("m2racing/interior/cage")
+cage_stay_l = paint_cage(tube([(-430, 545, 1318), (-1500, 430, 1035)], r=20)) | group("m2racing/interior/cage")
+cage_stay_r = paint_cage(tube([(-430, -545, 1318), (-1500, -430, 1035)], r=20)) | group("m2racing/interior/cage")
+
+# Sabelt GT-AM bucket seat (non-adjustable)
+seat_cushion = paint_seat(box(470, 430, 110, at=(-120, 330, 1073)) | bevel(vertical, 42, segs=3)) | smooth(35) | group("m2racing/interior/seat")
+seat_bolster_l = paint_seat(box(500, 70, 150, at=(-120, 530, 1095)) | bevel(vertical, 28, segs=2)) | smooth(35) | group("m2racing/interior/seat")
+seat_bolster_r = paint_seat(box(500, 70, 150, at=(-120, 130, 1095)) | bevel(vertical, 28, segs=2)) | smooth(35) | group("m2racing/interior/seat")
+seat_back = paint_seat(box(100, 470, 250) | bevel(vertical, 42, segs=3) | rot(0, -18, 0) | move(-285, 330, 1210)) | smooth(35) | group("m2racing/interior/seat")
+seat_back_bolster_l = paint_seat(box(64, 70, 220) | bevel(vertical, 24, segs=2) | rot(0, -18, 0) | move(-268, 525, 1210)) | smooth(35) | group("m2racing/interior/seat")
+seat_back_bolster_r = paint_seat(box(64, 70, 220) | bevel(vertical, 24, segs=2) | rot(0, -18, 0) | move(-268, 135, 1210)) | smooth(35) | group("m2racing/interior/seat")
+seat_belt_l = paint_belt(tube([(-430, 435, 1185), (-380, 435, 1270), (-315, 430, 1312), (-255, 425, 1280), (-215, 420, 1200), (-190, 415, 1120)], r=13)) | smooth(35) | group("m2racing/interior/seat")
+seat_belt_r = paint_belt(tube([(-430, 225, 1185), (-380, 225, 1270), (-315, 230, 1312), (-255, 235, 1280), (-215, 240, 1200), (-190, 245, 1120)], r=13)) | smooth(35) | group("m2racing/interior/seat")
+seat_lap_belt = paint_belt(tube([(-80, 130, 1130), (-40, 330, 1120), (-80, 530, 1130)], r=13)) | smooth(35) | group("m2racing/interior/seat")
+
+# steering wheel, column, dash display and switchgear
+steering_rim = paint_suede(torus(150, 20, segs=40, rings=12) | rot(0, 60, 0) | move(450, 330, 1170)) | smooth(35) | group("m2racing/interior/controls")
+steering_spokes = paint_dark(box(130, 32, 16, at=(96, 0, 0)) | radial(3) | rot(0, 60, 0) | move(450, 330, 1170)) | group("m2racing/interior/controls")
+steering_hub = paint_dark(cyl(45, 34, segs=24) | rot(0, 60, 0) | move(450, 330, 1170)) | group("m2racing/interior/controls")
+steering_marker = paint_yellow(box(28, 46, 24, at=(-150, 0, 0)) | rot(0, 60, 0) | move(450, 330, 1170)) | group("m2racing/interior/controls")
+steering_column = paint_dark(tube([(450, 330, 1170), (760, 330, 1085)], r=20)) | group("m2racing/interior/controls")
+dash_main = paint_interior(box(150, 1380, 130, at=(845, 0, 1075)) | bevel(vertical, 30, segs=2)) | smooth(35) | group("m2racing/interior/dash")
+dash_top = paint_suede(box(220, 1400, 40, at=(820, 0, 1145)) | bevel(vertical, 25, segs=2)) | smooth(35) | group("m2racing/interior/dash")
+dash_screen_housing = paint_dark(box(40, 320, 140, at=(748, 330, 1160))) | group("m2racing/interior/dash")
+dash_screen = paint_glow(box(8, 270, 105, at=(724, 330, 1160))) | group("m2racing/interior/dash")
+dash_center_screen = paint_glow(box(8, 200, 110, at=(738, -160, 1140))) | group("m2racing/interior/dash")
+dash_center_housing = paint_dark(box(26, 230, 135, at=(752, -160, 1140))) | group("m2racing/interior/dash")
+center_console = paint_interior(box(650, 130, 130, at=(430, 0, 1070)) | bevel(vertical, 30, segs=2)) | smooth(35) | group("m2racing/interior/dash")
+shifter_stalk = paint_chrome(tube([(270, 0, 1120), (250, 0, 1220)], r=14)) | group("m2racing/interior/controls")
+shifter_knob = paint_suede(sphere(38, segs=20, rings=12) | move(246, 0, 1245)) | smooth(35) | group("m2racing/interior/controls")
+extinguisher = paint_ext(cyl(52, 350, segs=32, axis=y) | move(-20, -380, 1085)) | smooth(35) | group("m2racing/interior/safety")
+extinguisher_bracket = paint_dark(box(90, 40, 170, at=(-20, -520, 1085))) | group("m2racing/interior/safety")
+pedal_throttle = paint_chrome(box(18, 70, 130, at=(990, 410, 1060))) | group("m2racing/interior/controls")
+pedal_brake = paint_chrome(box(18, 85, 115, at=(990, 330, 1052))) | group("m2racing/interior/controls")
+pedal_clutch = paint_chrome(box(18, 70, 110, at=(990, 250, 1050))) | group("m2racing/interior/controls")
+interior_mirror = paint_dark(box(20, 240, 60, at=(340, 0, 1292))) | group("m2racing/interior")
+
+# front towing ring (red anodized, FIA style)
+front_tow_stalk = paint_red(box(50, 24, 24, at=(2262, -540, 300))) | group("m2racing/front")
+front_tow_ring = paint_red(torus(30, 9, segs=28, rings=10) | rot(90, 0, 0) | move(2262, -540, 300)) | smooth(35) | group("m2racing/front")
+

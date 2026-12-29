@@ -1,0 +1,139 @@
+# Sculta race-car starter template (units mm, X forward, Y left, Z up, ground z=0)
+# Run: sculta eval --strict --critique --scene --out race-car.glb --render race-car.png --view quad --size 1024 race-car-starter.sculta
+units("mm")
+
+# ---------------- paints ----------------
+def paint_white(x) = x | mat("alpine_white", color=(0.93, 0.94, 0.93), metallic=0.10, roughness=0.30)
+def paint_lb(x) = x | mat("m_light_blue", color=(0.14, 0.46, 0.92), metallic=0.25, roughness=0.30)
+def paint_db(x) = x | mat("m_dark_blue", color=(0.035, 0.11, 0.38), metallic=0.30, roughness=0.30)
+def paint_red(x) = x | mat("m_red", color=(0.82, 0.06, 0.10), metallic=0.20, roughness=0.32)
+def paint_black(x) = x | mat("livery_black", color=(0.03, 0.032, 0.038), metallic=0.35, roughness=0.24)
+def paint_carbon(x) = x | mat("carbon", color=(0.035, 0.04, 0.045), metallic=0.25, roughness=0.38)
+def paint_glass(x) = x | mat("race_glass", color=(0.09, 0.13, 0.16), metallic=0.10, roughness=0.06, alpha=0.42, double_sided=true)
+def paint_rubber(x) = x | mat("tyre_rubber", color=(0.035, 0.035, 0.038), metallic=0.0, roughness=0.88)
+def paint_yellow(x) = x | mat("tyre_yellow", color=(0.95, 0.78, 0.08), metallic=0.0, roughness=0.55)
+def paint_forged(x) = x | mat("forged_black", color=(0.055, 0.06, 0.07), metallic=0.75, roughness=0.32)
+def paint_steel(x) = x | mat("brake_steel", color=(0.42, 0.44, 0.46), metallic=0.88, roughness=0.42)
+def paint_dark(x) = x | mat("black_anodized", color=(0.035, 0.038, 0.045), metallic=0.65, roughness=0.36)
+def paint_cage(x) = x | mat("cage_white", color=(0.86, 0.88, 0.88), metallic=0.35, roughness=0.35)
+def paint_seat(x) = x | mat("seat_fabric", color=(0.055, 0.058, 0.065), metallic=0.0, roughness=0.86)
+def paint_suede(x) = x | mat("suede_black", color=(0.04, 0.04, 0.045), metallic=0.0, roughness=0.90)
+def paint_caliper(x) = x | mat("caliper_blue", color=(0.05, 0.20, 0.72), metallic=0.55, roughness=0.28)
+def paint_red_m(x) = x | mat("m_red", color=(0.82, 0.06, 0.10), metallic=0.20, roughness=0.32)
+
+# ---------------- body shell ----------------
+def sgnpow(t, e) = (1 if t >= 0 else -1) * pow(abs(t), e)
+def body_ws(s) = 1 - 0.15 * pow(max(0, 0.25 - s) / 1.25, 1.3) - 0.08 * pow(max(0, s - 0.25) / 0.75, 1.5)
+def body_ring(zt, zb, w, n=32) = [(-((zt + zb)/2 + ((zt - zb)/2) * sgnpow(sin(2*pi*i/n), 0.52)), w * body_ws(sin(2*pi*i/n)) * sgnpow(cos(2*pi*i/n), 0.52)) for i in range(n)]
+
+_specs = [
+  (-2290, 780, 250, 878), (-2265, 880, 185, 912), (-2230, 940, 150, 936),
+  (-2180, 975, 130, 950), (-2100, 1000, 115, 955), (-2000, 1012, 108, 960),
+  (-1880, 1020, 106, 964), (-1750, 1026, 105, 966), (-1600, 1032, 105, 968),
+  (-1450, 1035, 105, 970), (-1250, 1032, 105, 962), (-1100, 1028, 105, 954),
+  (-900, 1024, 105, 946), (-700, 1020, 105, 940), (-500, 1018, 105, 936),
+  (-250, 1016, 105, 934), (0, 1014, 105, 932), (250, 1012, 105, 932),
+  (500, 1008, 105, 932), (750, 1005, 105, 934), (850, 1005, 105, 936),
+  (950, 1000, 106, 938), (1050, 985, 108, 940), (1150, 950, 109, 942),
+  (1300, 900, 110, 948), (1450, 880, 112, 956), (1600, 876, 112, 960),
+  (1750, 870, 112, 964), (1900, 865, 113, 965), (2020, 860, 114, 963),
+  (2100, 852, 116, 960), (2170, 842, 126, 954), (2220, 825, 142, 940),
+  (2255, 800, 168, 918), (2280, 760, 205, 885)
+]
+_stations = [(xx, body_ring(zt, zb, ww)) for (xx, zt, zb, ww) in _specs]
+_AX = 1470
+_RX = -1387
+_WY = 812
+_raw_body = loft(_stations) | rot(0, 90, 0)
+_body = _raw_body | cut(cyl(392, 760, segs=64, axis=y), at=[(_AX, _WY, 330), (_AX, -_WY, 330), (_RX, _WY, 330), (_RX, -_WY, 330)])
+body = paint_white(_body) | smooth(40) | group("racecar/body")
+
+def arch_flare(ax, sx) = paint_lb(arc_tube(center=(ax, 0, 330), rx=398, rz=398, start=0, end=180, r=30) | scale(1, 1.35, 1) | move(0, sx, 0))
+arch_lip_fl = arch_flare(_AX, 946) | group("racecar/body/arches")
+arch_lip_fr = arch_flare(_AX, -946) | group("racecar/body/arches")
+arch_lip_rl = arch_flare(_RX, 958) | group("racecar/body/arches")
+arch_lip_rr = arch_flare(_RX, -958) | group("racecar/body/arches")
+
+# ---------------- roof, pillars, glazing ----------------
+_ys = [-650, -480, -250, 0, 250, 480, 650]
+_rr1 = [(360, y, 1322 - 24 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr2 = [(200, y, 1348 - 22 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr3 = [(0, y, 1360 - 20 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr4 = [(-250, y, 1354 - 22 * pow(abs(y)/650, 1.55)) for y in _ys]
+_rr5 = [(-600, y, 1318 - 24 * pow(abs(y)/650, 1.55)) for y in _ys]
+roof = paint_carbon(sheet([_rr1, _rr2, _rr3, _rr4, _rr5], t=18)) | smooth(40) | group("racecar/body")
+
+_ap_l = tube([(1008, 812, 958), (735, 742, 1132), (372, 645, 1308)], r=36)
+apillar_l = paint_white(_ap_l) | group("racecar/body/pillars")
+apillar_r = paint_white(_ap_l | scale(1, -1, 1)) | group("racecar/body/pillars")
+_rr_l = tube([(372, 645, 1308), (180, 652, 1332), (-150, 654, 1322), (-612, 643, 1300)], r=28)
+roof_rail_l = paint_white(_rr_l) | group("racecar/body/pillars")
+roof_rail_r = paint_white(_rr_l | scale(1, -1, 1)) | group("racecar/body/pillars")
+_cp_l = tube([(-610, 643, 1300), (-930, 715, 1165), (-1325, 800, 1035)], r=48)
+cpillar_l = paint_white(_cp_l) | group("racecar/body/pillars")
+cpillar_r = paint_white(_cp_l | scale(1, -1, 1)) | group("racecar/body/pillars")
+
+_ws_bot = [(1005, -790, 908), (1005, -530, 960), (1005, -260, 992), (1005, 0, 1000), (1005, 260, 992), (1005, 530, 960), (1005, 790, 908)]
+_ws_top = [(355, -630, 1302), (355, -430, 1322), (355, -215, 1334), (355, 0, 1340), (355, 215, 1334), (355, 430, 1322), (355, 630, 1302)]
+windshield = paint_glass(sheet([_ws_bot, _ws_top], t=8)) | smooth(40) | group("racecar/body/glass")
+_sw_bot = [(1000, 810, 960), (650, 840, 925), (250, 848, 908), (-140, 850, 905)]
+_sw_top = [(360, 642, 1302), (200, 650, 1330), (0, 652, 1337), (-150, 654, 1318)]
+_sw_l = paint_glass(sheet([_sw_bot, _sw_top], t=8)) | smooth(40)
+side_window_l = _sw_l | group("racecar/body/glass")
+side_window_r = paint_glass(sheet([_sw_bot, _sw_top], t=8) | scale(1, -1, 1)) | smooth(40) | group("racecar/body/glass")
+_rw_top = [(-610, -630, 1300), (-610, -430, 1318), (-610, -215, 1330), (-610, 0, 1335), (-610, 215, 1330), (-610, 430, 1318), (-610, 630, 1300)]
+_rw_bot = [(-1320, -790, 965), (-1320, -530, 1008), (-1320, -260, 1030), (-1320, 0, 1035), (-1320, 260, 1030), (-1320, 530, 1008), (-1320, 790, 965)]
+rear_window = paint_glass(sheet([_rw_top, _rw_bot], t=8)) | smooth(40) | group("racecar/body/glass")
+
+# ---------------- wheels (instanced; game-ready names) ----------------
+_tyre_profile = [(229, -118), (250, -131), (285, -132), (312, -118), (327, -85), (331, -40), (331, 40), (327, 85), (312, 118), (285, 132), (250, 131), (229, 118), (229, -118)]
+_tyre = paint_rubber(revolve(_tyre_profile, segs=64)) | smooth(40)
+_side_ring = paint_yellow(torus(278, 2.8, segs=64, rings=8) | move(0, 0, 131.5))
+_rim_barrel = revolve([(205, -127), (229, -127), (229, 127), (205, 127), (205, -127)], segs=64)
+_rim_lip_f = torus(231, 9, segs=64, rings=8) | move(0, 0, 121)
+_rim_lip_r = torus(231, 9, segs=64, rings=8) | move(0, 0, -121)
+_spokes = extrude2d([(50, -16), (210, -9), (210, 9), (50, 16)], 72, 102) | radial(10)
+_hub = cyl(72, 36, segs=32, z0=66)
+_rim = paint_forged(_rim_barrel | add(_rim_lip_f) | add(_rim_lip_r) | add(_spokes) | add(_hub)) | smooth(40)
+_cap = cyl(32, 10, segs=24, z0=100) | mat("satin_chrome", color=(0.74, 0.76, 0.79), metallic=0.92, roughness=0.22)
+_disc = paint_steel(cyl(195, 26, segs=48, z0=-22)) | smooth(35)
+_caliper = paint_caliper(extrude2d(fillet2d([(-65, 120, 20), (55, 120, 20), (78, 152, 22), (78, 190, 20), (46, 216, 20), (-46, 216, 20), (-78, 190, 20), (-78, 152, 20)], segs=6), -48, 48)) | smooth(35)
+_caliper_l = _caliper | rot(0, 0, 180)
+_w_at = [(_AX, _WY, 330), (_AX, -_WY, 330), (_RX, _WY, 330), (_RX, -_WY, 330)]
+_w_rot = [(-90, 0, 0), (90, 0, 0), (-90, 0, 0), (90, 0, 0)]
+inst(_tyre, at=_w_at, rot=_w_rot, group="racecar/wheels", name="tyre")
+inst(_side_ring, at=_w_at, rot=_w_rot, group="racecar/wheels", name="tyre_ring")
+inst(_rim, at=_w_at, rot=_w_rot, group="racecar/wheels", name="rim")
+inst(_cap, at=_w_at, rot=_w_rot, group="racecar/wheels", name="cap")
+inst(_disc, at=_w_at, rot=_w_rot, group="racecar/wheels", name="brake_disc")
+inst(_caliper_l, at=[(_AX, _WY, 330), (_RX, _WY, 330)], rot=[(-90, 0, 0), (-90, 0, 0)], group="racecar/wheels", name="caliper_l")
+inst(_caliper, at=[(_AX, -_WY, 330), (_RX, -_WY, 330)], rot=[(90, 0, 0), (90, 0, 0)], group="racecar/wheels", name="caliper_r")
+
+# ---------------- livery: conformal sheets from _specs ----------------
+def srow(x, zt, zb, w, a0, a1, n=6, sym=1, o=1.004) = [(x, sym * w * (1 - 0.15 * pow(max(0, 0.25 - sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)) / 1.25, 1.3) - 0.08 * pow(max(0, sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) - 0.25) / 0.75, 1.5)) * ((1 if cos((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) >= 0 else -1) * pow(abs(cos((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)), 0.52)) * o, (zt + zb)/2 + ((zt - zb)/2) * ((1 if sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) >= 0 else -1) * pow(abs(sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180)), 0.52)) * o) for i in range(n)]
+def side_sheet(x0, x1, a0, a1, k0, k1, sym=1, n=6, o=1.004) = sheet([srow(x, zt, zb, w, a0 + k0 * (x - x0), a1 + k1 * (x - x0), n, sym, o) for (x, zt, zb, w) in _specs if x >= min(x0, x1) and x <= max(x0, x1)], t=0.8)
+def top_sheet(x0, x1, a0, a1, k0, k1, n=9, o=1.004) = sheet([srow(x, zt, zb, w, a0 + k0 * (x - x0), a1 + k1 * (x - x0), n, 1, o) for (x, zt, zb, w) in _specs if x >= min(x0, x1) and x <= max(x0, x1)], t=0.8)
+
+liv_l_door = paint_lb(side_sheet(350, 1000, -30, -2, 0.025, 0.010, 1, 6, 1.001)) | smooth(40) | group("racecar/livery")
+liv_r_door = paint_lb(side_sheet(350, 1000, -30, -2, 0.025, 0.010, -1, 6, 1.001)) | smooth(40) | group("racecar/livery")
+liv_l_fender = paint_lb(side_sheet(1070, 1900, 30, 52, 0.010, 0.005, 1, 7, 1.001)) | smooth(40) | group("racecar/livery")
+liv_r_fender = paint_lb(side_sheet(1070, 1900, 30, 52, 0.010, 0.005, -1, 7, 1.001)) | smooth(40) | group("racecar/livery")
+liv_l_accent = paint_red(side_sheet(500, 750, -8, 10, 0.05, 0.03, 1, 6, 1.0024)) | smooth(40) | group("racecar/livery")
+liv_r_accent = paint_red(side_sheet(500, 750, -8, 10, 0.05, 0.03, -1, 6, 1.0024)) | smooth(40) | group("racecar/livery")
+liv_hood = paint_lb(top_sheet(1080, 1900, 56, 86, 0.012, 0.003, 8, 1.001)) | smooth(40) | group("racecar/livery")
+liv_hood_vent = paint_black(top_sheet(1545, 1900, 66, 84, 0.004, 0.004, 7, 1.003)) | smooth(40) | group("racecar/livery")
+
+# ---------------- interior starter ----------------
+interior_floor = paint_dark(extrude2d(fillet2d([(-1330, -800, 60), (1010, -800, 60), (1010, 800, 60), (-1330, 800, 60)], segs=6), 1002, 1016)) | group("racecar/interior")
+_hoop = tube([(-430, 545, 1010), (-430, 545, 1320)], r=22) | add(tube([(-430, -545, 1010), (-430, -545, 1320)], r=22)) | add(tube([(-430, -560, 1318), (-430, 560, 1318)], r=22)) | add(tube([(-430, -560, 1180), (-430, 560, 1180)], r=20))
+cage_hoop = paint_cage(_hoop) | smooth(35) | group("racecar/interior/cage")
+cage_door_l_up = paint_cage(tube([(930, 720, 1030), (-410, 535, 1265)], r=20)) | group("racecar/interior/cage")
+cage_door_r_up = paint_cage(tube([(930, -720, 1030), (-410, -535, 1265)], r=20)) | group("racecar/interior/cage")
+seat_cushion = paint_seat(box(470, 430, 110, at=(-120, 330, 1073)) | bevel(vertical, 42, segs=3)) | smooth(35) | group("racecar/interior/seat")
+seat_back = paint_seat(box(100, 470, 250) | bevel(vertical, 42, segs=3) | rot(0, -18, 0) | move(-285, 330, 1210)) | smooth(35) | group("racecar/interior/seat")
+steering_rim = paint_suede(torus(150, 20, segs=40, rings=12) | rot(0, 60, 0) | move(450, 330, 1170)) | smooth(35) | group("racecar/interior/controls")
+steering_spokes = paint_dark(box(130, 32, 16, at=(96, 0, 0)) | radial(3) | rot(0, 60, 0) | move(450, 330, 1170)) | group("racecar/interior/controls")
+steering_hub = paint_dark(cyl(45, 34, segs=24) | rot(0, 60, 0) | move(450, 330, 1170)) | group("racecar/interior/controls")
+dash_main = paint_dark(box(150, 1380, 130, at=(845, 0, 1075)) | bevel(vertical, 30, segs=2)) | smooth(35) | group("racecar/interior/dash")
+
+# Add front/rear fascia, aero, lights, grille, wing, diffuser, exhaust and more details per references/sculta-pipe-recipes.md.

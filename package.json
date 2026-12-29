@@ -1,0 +1,24 @@
+{
+  "name": "race-in-till-first-place-s1",
+  "version": "0.3.0",
+  "private": true,
+  "description": "APEX CRASH — a cinematic Three.js driving game with 186 cars, a dealership, tuning lab, Alpine Loop races, a 2.2 km speedway and a 300 mph crash.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node tests/smoke.mjs && node tests/m2racing.mjs && node tests/phases3-6.mjs && node tests/manual-save.mjs && node tests/manual-race-save.mjs",
+    "test:smoke": "node tests/smoke.mjs",
+    "test:m2racing": "node tests/m2racing.mjs",
+    "test:phases36": "node tests/phases3-6.mjs",
+    "test:all": "npm test",
+    "test:save": "node tests/manual-save.mjs",
+    "test:race-save": "node tests/manual-race-save.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
