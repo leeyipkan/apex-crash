@@ -1,5 +1,7 @@
 # APEX CRASH — Phase 0–6
 
+**Play online:** https://leeyipkan.github.io/apex-crash/
+
 A playable 3D driving game built with **Three.js r188**, vanilla ES modules and **no build step**. The original brief is implemented end to end: a BMW M4 starter car, Start Park, a 100+ car dealership where cars cost money, turbo / twin-turbo / supercharger / nitrous / tyre / suspension / brake upgrades, real races with AI opponents, and a 300 mph crash that breaks the front engine and leaves you with the repair bill. There is no contract or mission system.
 
 No 3D models, textures, music or sound files are downloaded at runtime. The M4, Start Park, dealership, lab, Alpine Loop, Apex Speedway, rocks, trees, sky, UI and engine audio are generated in the browser. The one authored CAD asset is the **BMW M2 Racing** (Sculta-Pipe watertight model, loaded from `assets/models/bmw-m2-racing.glb`).
@@ -24,6 +26,14 @@ $env:PORT = 4300; npm start
 ```bash
 PORT=4300 npm start
 ```
+
+## Deploy (GitHub Pages)
+
+The live site is served from the `main` branch root of [leeyipkan/apex-crash](https://github.com/leeyipkan/apex-crash) at **https://leeyipkan.github.io/apex-crash/** (`.nojekyll` disables Jekyll processing).
+
+- The import map in `index.html` points at **`vendor/three/`**, a committed copy of only the Three.js r188 build and addon files the game imports, so Pages does not need `node_modules/`. Redeploying is just `git push` — there is no build step.
+- All game assets use relative URLs, so the site works from the `/apex-crash/` subpath.
+- To re-vendor after upgrading Three.js: `npm run vendor:three` (see `scripts/vendor-three.mjs` and `vendor/three/VENDORED.md`).
 
 ## Controls
 
@@ -162,6 +172,7 @@ src/
   world/                      Sky, terrain/rocks, Start Park hub
   utils/                      noise, procedural canvas textures
 assets/models/                BMW M2 Racing GLB + source Sculta/Blender files
+vendor/three/                 committed Three.js r188 runtime + used addons for GitHub Pages
 tests/                        smoke.mjs, m2racing.mjs, phases3-6.mjs, manual-save.mjs, manual-race-save.mjs
 ```
 
